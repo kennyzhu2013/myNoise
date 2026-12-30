@@ -2,32 +2,55 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FavoriteButton } from "@/components/favorite-button";
 import { SceneArt } from "@/components/scene-art";
 import { Mixer } from "@/components/player/mixer";
 import { Transport } from "@/components/player/transport";
 import { Button } from "@/components/ui/button";
+import { useStore } from "@/components/use-store";
 import { SoundscapeEngine } from "@/lib/audio/engine";
 import type { MixState, Preset, Scene } from "@/lib/audio/types";
 import type { SceneSummary } from "@/lib/catalog";
 import { labelForUseCase } from "@/lib/catalog";
 import { balancedGain, mixForScene, presetIdFor, type Mix } from "@/lib/mix";
-import { getPrefsServerSnapshot, getPrefsSnapshot, parsePrefs, subscribePrefs, updatePrefs } from "@/lib/prefs";
 import { sceneListeningNote, sceneUsesRecordings } from "@/lib/audio/stems";
 import { parseShareSearch, replaceShareUrl, shareUrl } from "@/lib/share-mix";
+import {
+  applyCustomPreset,
+  customPresetIdFor,
+  deleteCustomPreset,
+  deleteNamedMix,
+  prefsFromStore,
+  recordRecent,
+  renameCustomPreset,
+  renameNamedMix,
+  restoreNamedMix,
+  saveCustomPreset,
+  saveNamedMix,
+  updateStore,
+} from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const PRESET_ORDER = ["soft", "balanced", "intense"] as const;
 
 export function SoundscapePlayer({ scene, others }: { scene: Scene; others: SceneSummary[] }) {
-  const rawPrefs = useSyncExternalStore(subscribePrefs, getPrefsSnapshot, getPrefsServerSnapshot);
+  const store = useStore();
   const search = useSyncExternalStore(subscribeSearch, getSearchSnapshot, getSearchServerSnapshot);
-  const prefs = useMemo(() => parsePrefs(rawPrefs), [rawPrefs]);
+  const prefs = useMemo(() => prefsFromStore(store), [store]);
   const stored = useMemo(() => mixForScene(scene, prefs), [scene, prefs]);
+  const scenePresets = store.customPresets.filter((item) => item.slug === scene.slug);
+  const sceneMixes = store.namedMixes.filter((item) => item.slug === scene.slug);
   const shared = useMemo(() => parseShareSearch(scene, search), [scene, search]);
   const [local, setLocal] = useState<Mix | null>(null);
   const [masterLocal, setMasterLocal] = useState<number | null>(null);
   const [mutedLocal, setMutedLocal] = useState<boolean | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [libraryNote, setLibraryNote] = useState<string | null>(null);
+  const [mixName, setMixName] = useState("");
+  const [presetName, setPresetName] = useState("");
+  const [editingMix, setEditingMix] = useState<string | null>(null);
+  const [editingPreset, setEditingPreset] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timerChoice, setTimerChoice] = useState(0);
@@ -39,6 +62,7 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
   const master = masterLocal ?? shared?.master ?? prefs.master;
   const muted = mutedLocal ?? shared?.masterMuted ?? prefs.muted;
   const activePreset = presetIdFor(scene, gains, mutes);
+  const activeCustomPreset = activePreset == null ? customPresetIdFor(scene.slug, gains, mutes, scenePresets) : null;
 
   const engineRef = useRef<SoundscapeEngine | null>(null);
   const playingRef = useRef(false);
@@ -54,13 +78,14 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
   useEffect(() => {
     const engine = new SoundscapeEngine();
     engineRef.current = engine;
+    updateStore((prev) => recordRecent(prev, scene.slug));
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (shareTimer.current) clearTimeout(shareTimer.current);
       engine.dispose();
       engineRef.current = null;
     };
-  }, []);
+  }, [scene.slug]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -144,7 +169,8 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
 
   function save(next: Mix, masterValue: number, mutedValue: boolean, immediate = false) {
     const run = () => {
-      updatePrefs((prev) => ({
+      updateStore((prev) => ({
+        ...prev,
         master: masterValue,
         muted: mutedValue,
         mixes: { ...prev.mixes, [scene.slug]: { gains: next.gains, mutes: next.mutes } },
@@ -259,6 +285,18 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
     commit(next, master, muted, true);
   }
 
+  function applySavedMix(mix: Mix) {
+    const restored = mixForScene(scene, {
+      ...prefs,
+      mixes: { ...prefs.mixes, [scene.slug]: mix },
+    });
+    commit({ gains: restored.gains, mutes: restored.mutes }, master, muted, true);
+  }
+
+  function showLibraryNote(message: string) {
+    setLibraryNote(message);
+  }
+
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:py-10">
       <p className="text-sm">
@@ -278,6 +316,9 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
           <h1 className="mt-2 text-4xl md:text-5xl">{scene.title}</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">{scene.description}</p>
           <ul className="mt-4 flex flex-wrap gap-2">
+            <li>
+              <FavoriteButton slug={scene.slug} title={scene.title} />
+            </li>
             <li>
               <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
                 {sceneUsesRecordings(scene.slug) ? "现场录音 · 无缝循环" : "程序合成 · 连续循环"}
@@ -354,15 +395,263 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
               </Button>
             );
           })}
+          {scenePresets.map((preset) => {
+            const selected = activeCustomPreset === preset.id;
+            return (
+              <Button
+                key={preset.id}
+                type="button"
+                variant={selected ? "default" : "outline"}
+                aria-pressed={selected}
+                onClick={() => {
+                  const result = applyCustomPreset(store, preset.id);
+                  if (!result.ok) {
+                    showLibraryNote(result.error);
+                    return;
+                  }
+                  updateStore(() => result.store);
+                  applySavedMix({ gains: preset.gains, mutes: preset.mutes });
+                }}
+              >
+                {preset.name}
+              </Button>
+            );
+          })}
         </div>
-        {activePreset == null ? <span className="text-sm text-muted-foreground">自定义</span> : null}
+        {activePreset == null && activeCustomPreset == null ? <span className="text-sm text-muted-foreground">自定义</span> : null}
         <Button type="button" variant="outline" onClick={() => void copyShareLink()}>
           {shareNote ?? "复制分享链接"}
         </Button>
         <p className="sr-only" role="status">
           {shareNote ?? ""}
         </p>
-        <p className="w-full min-w-0 basis-full text-sm leading-6 text-muted-foreground">轻柔、均衡、强烈是三条起点。推动任意一层之后，就是你自己的混音。复制分享链接可以让别人打开同一组推子。</p>
+        <p className="w-full min-w-0 basis-full text-sm leading-6 text-muted-foreground">轻柔、均衡、强烈是三条起点。推动任意一层之后，就是你自己的混音。可以把它存成自定义预设或命名混音。复制分享链接可以让别人打开同一组推子。</p>
+      </section>
+
+      <section aria-label="本地混音" className="rounded-3xl border border-border bg-card p-4 md:p-6">
+        <h2 className="text-lg">留下这组推子</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">自定义预设会出现在上面的按钮里。命名混音可以稍后恢复、改名或删除。这些都只存在这台设备上。</p>
+        {libraryNote ? (
+          <p role="status" className="mt-3 text-sm text-primary">
+            {libraryNote}
+          </p>
+        ) : null}
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const result = saveCustomPreset(store, { name: presetName, slug: scene.slug, mix: { gains, mutes } });
+              if (!result.ok) {
+                showLibraryNote(result.error);
+                return;
+              }
+              updateStore(() => result.store);
+              setPresetName("");
+              showLibraryNote("已保存自定义预设");
+            }}
+          >
+            <label htmlFor="custom-preset-name" className="text-sm">
+              存为自定义预设
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="custom-preset-name"
+                value={presetName}
+                onChange={(event) => setPresetName(event.target.value)}
+                placeholder="例如：夜里写作"
+                className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm"
+              />
+              <Button type="submit">保存预设</Button>
+            </div>
+          </form>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const result = saveNamedMix(store, { name: mixName, slug: scene.slug, mix: { gains, mutes } });
+              if (!result.ok) {
+                showLibraryNote(result.error);
+                return;
+              }
+              updateStore(() => result.store);
+              setMixName("");
+              showLibraryNote("已保存命名混音");
+            }}
+          >
+            <label htmlFor="named-mix-name" className="text-sm">
+              存为命名混音
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="named-mix-name"
+                value={mixName}
+                onChange={(event) => setMixName(event.target.value)}
+                placeholder="例如：雨夜"
+                className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm"
+              />
+              <Button type="submit">保存混音</Button>
+            </div>
+          </form>
+        </div>
+
+        {scenePresets.length > 0 ? (
+          <div className="mt-5">
+            <h3 className="text-sm text-muted-foreground">这处声景的自定义预设</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {scenePresets.map((preset) => (
+                <li key={preset.id} className="flex flex-col gap-2 rounded-2xl border border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  {editingPreset === preset.id ? (
+                    <form
+                      className="flex w-full flex-col gap-2 sm:flex-row"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const result = renameCustomPreset(store, preset.id, editDraft);
+                        if (!result.ok) {
+                          showLibraryNote(result.error);
+                          return;
+                        }
+                        updateStore(() => result.store);
+                        setEditingPreset(null);
+                        showLibraryNote("已改名");
+                      }}
+                    >
+                      <input
+                        value={editDraft}
+                        onChange={(event) => setEditDraft(event.target.value)}
+                        aria-label="新的预设名字"
+                        className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm"
+                      />
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">
+                          保存名字
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditingPreset(null)}>
+                          取消
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <span>{preset.name}</span>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEditingPreset(preset.id);
+                            setEditDraft(preset.name);
+                          }}
+                        >
+                          改名
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            updateStore((prev) => deleteCustomPreset(prev, preset.id));
+                            showLibraryNote("已删除自定义预设，当前推子没有改动");
+                          }}
+                        >
+                          删除
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {sceneMixes.length > 0 ? (
+          <div className="mt-5">
+            <h3 className="text-sm text-muted-foreground">这处声景的命名混音</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {sceneMixes.map((mix) => (
+                <li key={mix.id} className="flex flex-col gap-2 rounded-2xl border border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  {editingMix === mix.id ? (
+                    <form
+                      className="flex w-full flex-col gap-2 sm:flex-row"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const result = renameNamedMix(store, mix.id, editDraft);
+                        if (!result.ok) {
+                          showLibraryNote(result.error);
+                          return;
+                        }
+                        updateStore(() => result.store);
+                        setEditingMix(null);
+                        showLibraryNote("已改名");
+                      }}
+                    >
+                      <input
+                        value={editDraft}
+                        onChange={(event) => setEditDraft(event.target.value)}
+                        aria-label="新的混音名字"
+                        className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm"
+                      />
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">
+                          保存名字
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => setEditingMix(null)}>
+                          取消
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <span>{mix.name}</span>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => {
+                            const result = restoreNamedMix(store, mix.id);
+                            if (!result.ok) {
+                              showLibraryNote(result.error);
+                              return;
+                            }
+                            updateStore(() => result.store);
+                            applySavedMix({ gains: mix.gains, mutes: mix.mutes });
+                            showLibraryNote("已恢复命名混音");
+                          }}
+                        >
+                          恢复
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEditingMix(mix.id);
+                            setEditDraft(mix.name);
+                          }}
+                        >
+                          改名
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            updateStore((prev) => deleteNamedMix(prev, mix.id));
+                            showLibraryNote("已删除命名混音，当前推子没有改动");
+                          }}
+                        >
+                          删除
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <Mixer

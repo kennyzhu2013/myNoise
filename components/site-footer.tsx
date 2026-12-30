@@ -9,6 +9,9 @@ export function SiteFooter() {
           <Link href="/about" className="hover:text-foreground">
             关于
           </Link>
+          <Link href="/library" className="hover:text-foreground">
+            我的声境
+          </Link>
           <Link href="/scenes" className="hover:text-foreground">
             去听一处声景
           </Link>

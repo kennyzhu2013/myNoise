@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 export function SiteHeader() {
   const pathname = usePathname();
   const onScenes = pathname.startsWith("/scenes");
+  const onLibrary = pathname === "/library";
   const onAbout = pathname === "/about";
   return (
     <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-md">
@@ -26,6 +27,16 @@ export function SiteHeader() {
             )}
           >
             全部声景
+          </Link>
+          <Link
+            href="/library"
+            aria-current={onLibrary ? "page" : undefined}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-sm",
+              onLibrary ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            我的
           </Link>
           <Link
             href="/about"
