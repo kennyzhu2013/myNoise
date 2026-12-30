@@ -373,7 +373,7 @@ const forest = seal({
     particles({
       id: "tits",
       name: "山雀",
-      hint: "短、高、会连叫两下的小鸟",
+      hint: "短、高、会连叫两下的小鸟，取自短录音",
       level: 0.72,
       variant: "chirp",
       rate: 0.42,
@@ -385,7 +385,7 @@ const forest = seal({
     particles({
       id: "dove",
       name: "斑鸠",
-      hint: "更低、更慢的一声",
+      hint: "更低、更慢的一声，取自短录音",
       level: 0.62,
       variant: "chirp",
       rate: 0.11,
@@ -570,7 +570,7 @@ const thunderNight = seal({
     bed({
       id: "indoor",
       name: "隔窗",
-      hint: "像关着窗听，闷、近、稳",
+      hint: "像关着窗听，闷、近、稳，取自室内雨声录音",
       level: 0.48,
       noise: "brown",
       filter: { type: "lowpass", freq: 220, q: 0.7 },

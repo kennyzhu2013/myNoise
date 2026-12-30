@@ -416,6 +416,15 @@ export const STEMS: Record<string, StemCredit> = {
     license: "CC0 1.0",
     licenseUrl: CC0,
   },
+  "night-indoor": {
+    id: "night-indoor",
+    src: "/audio/stems/night-indoor.mp3",
+    title: "Interior rain, muffled wall stretch",
+    author: "Vrymaa",
+    sourceUrl: "https://freesound.org/s/810879/",
+    license: "CC0 1.0",
+    licenseUrl: CC0,
+  },
 };
 
 /** Short calls. These are scheduled one at a time, not looped as a bed. */
@@ -543,7 +552,22 @@ export const CALLS: Record<string, StemCredit[]> = {
     call("fire-spark-1", "fire-spark-1.mp3", "Fireplace tick, first take", "AlexanderChe", "410404"),
     call("fire-spark-2", "fire-spark-2.mp3", "Fireplace tick, second take", "AlexanderChe", "410404"),
     call("fire-spark-3", "fire-spark-3.mp3", "Fireplace tick, third take", "AlexanderChe", "410404"),
-    call("fire-spark-4", "fire-spark-4.mp3", "Fireplace tick, fourth take", "AlexanderChe", "410404"),
+  ],
+  "forest:tits": [
+    call("tit-1", "tit-1.mp3", "Great tit song, first phrase", "Sadiquecat", "849589"),
+    call("tit-2", "tit-2.mp3", "Great tit song, second phrase", "Sadiquecat", "849589"),
+    call("tit-3", "tit-3.mp3", "Great tit song, third phrase", "Sadiquecat", "849589"),
+    call("tit-4", "tit-4.mp3", "Great tit song, fourth phrase", "Sadiquecat", "849589"),
+    call("tit-5", "tit-5.mp3", "Great tit call", "D4XX", "607242"),
+    call("tit-6", "tit-6.mp3", "Great tit at dawn, short phrase", "pulswelle", "346066"),
+  ],
+  "forest:dove": [
+    call("dove-1", "dove-1.mp3", "Wood pigeon coo, first phrase", "squashy555", "319512"),
+    call("dove-2", "dove-2.mp3", "Wood pigeon coo, second phrase", "squashy555", "319512"),
+    call("dove-3", "dove-3.mp3", "Wood pigeon coo, third phrase", "squashy555", "319512"),
+    call("dove-4", "dove-4.mp3", "Wood pigeon coo, fourth phrase", "squashy555", "319512"),
+    call("dove-5", "dove-5.mp3", "Wood pigeon call, first phrase", "D4XX", "607224"),
+    call("dove-6", "dove-6.mp3", "Wood pigeon call, second phrase", "D4XX", "607224"),
   ],
 };
 
@@ -589,6 +613,7 @@ const SCENE_STEMS: Record<string, Record<string, string>> = {
   "thunder-night": {
     rain: "night-rain",
     threads: "night-threads",
+    indoor: "night-indoor",
     wetwind: "night-wetwind",
     burst: "night-burst",
   },
@@ -622,13 +647,13 @@ const LISTENING_NOTES: Record<string, string> = {
   coast:
     "潮声来自各不相同的 CC0 现场录音，拍岸、碎沫、细浪和退浪仍按一次潮汐起伏。远鸥是偶尔响起的短录音，岸礁仍由程序合成。出处在关于页。",
   forest:
-    "林冠、枝叶、林下、阵风和地面各用一段不同的 CC0 现场录音。鸟鸣和露水仍由程序合成。出处在关于页。",
+    "林冠、枝叶、林下、阵风和地面各用一段不同的 CC0 现场录音。山雀和斑鸠是分开的短录音。远鸟和露水仍由程序合成。出处在关于页。",
   creek:
     "主流、浅濑、深潭、渗流、岸草和远溪各用一段不同的 CC0 现场录音。气泡、击石和潭滴仍由程序合成。出处在关于页。",
   waterfall:
     "主瀑、水幕、水雾、潭面和侧瀑各用一段不同的 CC0 现场录音，接成无缝循环。溅珠和落水是短录音。岩风和深处仍由程序合成。出处在关于页。",
   "thunder-night":
-    "夜雨、雨丝、湿风和雨势各用一段不同的 CC0 现场录音，雨势仍会忽然抬起。滴水、远雷和近雷是分开的短录音。隔窗和低压仍由程序合成。出处在关于页。",
+    "夜雨、雨丝、隔窗、湿风和雨势各用一段不同的 CC0 现场录音，雨势仍会忽然抬起。滴水、远雷和近雷是分开的短录音。低压仍由程序合成。出处在关于页。",
   wind:
     "长风、草浪、空地、远处、风口、细沙、强风和枯枝各用一段不同的 CC0 现场录音，强弱仍按原来的风势起伏。掠耳仍由程序合成。出处在关于页。",
   "night-insects":
