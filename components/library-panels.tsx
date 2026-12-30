@@ -133,6 +133,7 @@ function NamedMixList() {
                   </label>
                   <input
                     id={`rename-${mix.id}`}
+                    name={`rename-${mix.id}`}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     className="h-10 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm"
@@ -252,6 +253,8 @@ function ImportExportPanel() {
         </Button>
         <input
           ref={fileRef}
+          id="import-library-json"
+          name="import-library-json"
           type="file"
           accept="application/json,.json"
           className="sr-only"

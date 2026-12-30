@@ -457,6 +457,7 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 id="custom-preset-name"
+                name="custom-preset-name"
                 value={presetName}
                 onChange={(event) => setPresetName(event.target.value)}
                 placeholder="例如：夜里写作"
@@ -485,6 +486,7 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 id="named-mix-name"
+                name="named-mix-name"
                 value={mixName}
                 onChange={(event) => setMixName(event.target.value)}
                 placeholder="例如：雨夜"
@@ -517,6 +519,8 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
                       }}
                     >
                       <input
+                        id={`rename-preset-${preset.id}`}
+                        name={`rename-preset-${preset.id}`}
                         value={editDraft}
                         onChange={(event) => setEditDraft(event.target.value)}
                         aria-label="新的预设名字"
@@ -588,6 +592,8 @@ export function SoundscapePlayer({ scene, others }: { scene: Scene; others: Scen
                       }}
                     >
                       <input
+                        id={`rename-mix-${mix.id}`}
+                        name={`rename-mix-${mix.id}`}
                         value={editDraft}
                         onChange={(event) => setEditDraft(event.target.value)}
                         aria-label="新的混音名字"
