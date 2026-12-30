@@ -38,7 +38,7 @@ Thunder and the campfire are marked in the player: those layers get suddenly lou
 
 ## How the audio works
 
-All nine scenes play CC0 field recordings on the continuous layers that have a licensed stem. Each of those faders has its own file in `public/audio/stems/`. The engine crossfades the loop after decode and plays the take at its natural speed. The catalog filters were tuned for synthesized noise, so a recording skips them and is trimmed to about the level that filter used to leave. Coast beds keep their tide envelopes, and wind and rain beds keep their gust curves. Short events — gulls, spray, drips, thunder, frogs, night birds, and fire ticks — are separate takes scheduled on the original sparse clock, not looped beds. A layer with no clear CC0 recording, and any file that fails to load, stays on the synthesizer. Credits and source URLs are in `lib/audio/stems.ts` and on `/about`.
+All nine scenes play CC0 field recordings on the continuous layers that have a licensed stem. Each of those faders has its own file in `public/audio/stems/`. The engine crossfades the loop after decode and plays the take at its natural speed. The catalog filters were tuned for synthesized noise, so a recording skips them and is trimmed to about the level that filter used to leave. Coast beds keep their tide envelopes, and wind and rain beds keep their gust curves. Short events — gulls, spray, drips, thunder, frogs, night birds, forest tits and doves, and fire ticks — are separate takes scheduled on the original sparse clock, not looped beds. A layer with no clear CC0 recording, and any file that fails to load, stays on the synthesizer. Credits and source URLs are in `lib/audio/stems.ts` and on `/about`.
 
 Everything else is generated when you press play.
 
