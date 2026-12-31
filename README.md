@@ -53,7 +53,7 @@ One-shots (drops, splashes, crackles, thunder, chirps, bubbles, frogs, gulls) ar
 
 Synthesized noise hides its loop with an equal-power crossfade, a random start, and a slight per-layer playback rate. A recorded loop uses that same crossfade after decode and a random start, at playback rate 1, so the resampler does not click on the wrap or pitch the take. Slow control curves (gusts, tides, insect phrases) are `AudioBuffer`s at 8 kHz, which is enough for envelopes and much smaller than full-rate audio.
 
-Presets (轻柔 / 均衡 / 强烈) are stored slider positions from 0 to 100. The fader curve is `pow(slider, 1.65)` so the quiet half of the slider stays usable. Moving a fader marks the mix as 自定义. Mixes and the master volume are saved in `localStorage` under `shengjing.v1`.
+Presets (轻柔 / 均衡 / 强烈) are stored slider positions from 0 to 100. The fader curve is `pow(slider, 1.65)` so the quiet half of the slider stays usable. Moving a fader marks the mix as 自定义. You can also save a custom preset or a named mix, star a scene, and reopen recently played scenes. Those records, plus the current faders and master volume, live in versioned `localStorage` under `shengjing.v2`. An older `shengjing.v1` blob is migrated on first load and kept in sync so master volume, master mute, per-scene faders, and layer mutes are not lost. `/library` can export or import that local JSON.
 
 A mix can also be shared on the scene URL. The player writes it with `history.replaceState` (no extra history entries) and the 复制分享链接 button copies the full URL. On open, these parameters win over `localStorage` for that visit; later edits are still saved locally.
 

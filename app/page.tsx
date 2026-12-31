@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LibraryStrip } from "@/components/library-panels";
 import { SceneCard } from "@/components/scene-card";
 import { UseCaseCard } from "@/components/use-case-card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,10 @@ export default function HomePage() {
           <p className="mt-6 text-sm text-muted-foreground">九处声景 · 现场录音做主体 · 个别层次仍是程序合成</p>
         </div>
       </section>
+
+      <div className="mx-auto max-w-6xl px-4">
+        <LibraryStrip />
+      </div>
 
       <section className="mx-auto max-w-6xl px-4 py-12 md:py-16" aria-labelledby="usecases-heading">
         <h2 id="usecases-heading" className="text-2xl">

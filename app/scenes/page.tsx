@@ -1,3 +1,4 @@
+import { LibraryStrip } from "@/components/library-panels";
 import { SceneBrowser } from "@/components/scene-browser";
 import { summaries } from "@/lib/catalog";
 import type { Metadata } from "next";
@@ -15,6 +16,7 @@ export default function ScenesPage() {
       <p className="mt-3 max-w-2xl text-muted-foreground">
         每处声景都可以现场混合。九处声景的连续层是现场录音，个别短音和低频仍是合成纹理。筛选只按用途，不改变声音本身。
       </p>
+      <LibraryStrip />
       <div className="mt-8">
         <SceneBrowser active="all" scenes={summaries()} />
       </div>
